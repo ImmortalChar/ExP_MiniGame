@@ -7,12 +7,12 @@ using TMPro;
 /// GameManager의 점수(Score)를 기반으로 플레이어의 레벨을 계산하고 UI 텍스트 및 5칸 레벨 게이지를 갱신하는 클래스입니다.
 /// 
 /// [레벨 계산 및 게이지 규칙]
-/// - 레벨 0 -> 1: 필요 점수 100 (누적 100)
-/// - 레벨 1 -> 2: 필요 점수 200 (누적 300)
-/// - 레벨 2 -> 3: 필요 점수 300 (누적 600)
-/// - 레벨 k-1 -> k: 필요 점수 100 * k
+/// - 레벨 0 -> 1: 필요 점수 50 (누적 50)
+/// - 레벨 1 -> 2: 필요 점수 100 (누적 150)
+/// - 레벨 2 -> 3: 필요 점수 150 (누적 300)
+/// - 레벨 k-1 -> k: 필요 점수 50 * k
 /// 
-/// - 다음 레벨로 가기 위해 필요한 점수(다음 레벨 * 100)의 20% 마다 1칸씩 채워짐 (총 5칸)
+/// - 다음 레벨로 가기 위해 필요한 점수(다음 레벨 * 50)의 20% 마다 1칸씩 채워짐 (총 5칸)
 /// - 레벨업 조건 도달 시 5칸이 가득 찬 뒤 0.2초의 유예 시간을 거치고 다음 레벨로 갱신되며 게이지가 초기화됨
 /// </summary>
 public class Level : MonoBehaviour
@@ -73,6 +73,11 @@ public class Level : MonoBehaviour
     private Coroutine levelUpCoroutine = null;
 
     /// <summary>
+    /// 배경 전환 페이드 연출 코루틴 핸들
+    /// </summary>
+    private Coroutine backgroundFadeCoroutine = null;
+
+    /// <summary>
     /// 레벨업 연출 진행 중 여부
     /// </summary>
     private bool isLevelingUp = false;
@@ -117,12 +122,17 @@ public class Level : MonoBehaviour
                 StopCoroutine(levelUpCoroutine);
                 levelUpCoroutine = null;
             }
+            if (backgroundFadeCoroutine != null)
+            {
+                StopCoroutine(backgroundFadeCoroutine);
+                backgroundFadeCoroutine = null;
+            }
             isLevelingUp = false;
             lastScore = currentScore;
             CurrentLevel = CalculateLevel(currentScore);
             displayedLevel = CurrentLevel;
             UpdateLevelUI();
-            UpdateBackground(displayedLevel);
+            UpdateBackground(displayedLevel, instant: true);
             UpdateGaugeVisual(currentScore, displayedLevel);
             return;
         }
@@ -152,7 +162,7 @@ public class Level : MonoBehaviour
     }
 
     /// <summary>
-    /// 레벨업 시 5칸을 모두 켜고 0.2초 대기 후 다음 레벨로 전환하는 연출 코루틴입니다.
+    /// 레벨업 시 5칸을 모두 켜고 0.4초 대기 후 다음 레벨로 전환하는 연출 코루틴입니다.
     /// </summary>
     private IEnumerator LevelUpRoutine(int targetLevel, int score)
     {
@@ -163,13 +173,13 @@ public class Level : MonoBehaviour
             // 1. 5칸 모두 점등
             SetGaugeFilledCount(5);
 
-            // 2. 0.2초 유예 대기
+            // 2. 0.4초 유예 대기
             yield return new WaitForSeconds(levelUpDelay);
 
             // 3. 레벨 텍스트 갱신 및 칸 불 끄기
             displayedLevel++;
             UpdateLevelUI();
-            UpdateBackground(displayedLevel);
+            UpdateBackground(displayedLevel, instant: false);
             SetGaugeFilledCount(0);
         }
 
@@ -187,7 +197,7 @@ public class Level : MonoBehaviour
     private void UpdateGaugeVisual(int score, int forLevel)
     {
         int baseScore = GetRequiredScoreForLevel(forLevel);
-        int needed = (forLevel + 1) * 100;
+        int needed = (forLevel + 1) * 50;
         int progress = Mathf.Max(0, score - baseScore);
 
         float ratio = Mathf.Clamp01((float)progress / needed);
@@ -223,14 +233,14 @@ public class Level : MonoBehaviour
         if (score < 0) return 0;
 
         int level = 0;
-        int requiredNext = 100;
+        int requiredNext = 50;
         int accumulated = 0;
 
         while (score >= accumulated + requiredNext)
         {
             accumulated += requiredNext;
             level++;
-            requiredNext += 100;
+            requiredNext += 50;
         }
 
         return level;
@@ -252,7 +262,8 @@ public class Level : MonoBehaviour
     /// (0~2: Dawn, 3~5: Day, 6 이상: Sunset)
     /// </summary>
     /// <param name="level">기준 레벨</param>
-    private void UpdateBackground(int level)
+    /// <param name="instant">페이드 연출 없이 즉시 교체할지 여부 (시작/재시작 시 true)</param>
+    private void UpdateBackground(int level, bool instant = false)
     {
         if (topBackgroundImage == null) return;
 
@@ -272,17 +283,73 @@ public class Level : MonoBehaviour
 
         if (targetSprite != null && topBackgroundImage.sprite != targetSprite)
         {
-            topBackgroundImage.sprite = targetSprite;
+            if (instant)
+            {
+                if (backgroundFadeCoroutine != null)
+                {
+                    StopCoroutine(backgroundFadeCoroutine);
+                    backgroundFadeCoroutine = null;
+                }
+                topBackgroundImage.sprite = targetSprite;
+                topBackgroundImage.color = Color.white;
+            }
+            else
+            {
+                if (backgroundFadeCoroutine != null)
+                {
+                    StopCoroutine(backgroundFadeCoroutine);
+                }
+                backgroundFadeCoroutine = StartCoroutine(FadeBackgroundRoutine(targetSprite));
+            }
         }
     }
 
     /// <summary>
+    /// 배경 이미지를 RGB 0,0,0(완전한 암전)까지 0.4초간 어둡게 만든 뒤 스프라이트를 교체하고,
+    /// 다시 0.4초간 원래 밝기로 돌아오는 부드러운 전환 코루틴입니다.
+    /// </summary>
+    private IEnumerator FadeBackgroundRoutine(Sprite targetSprite)
+    {
+        float fadeOutDuration = 0.4f;
+        float fadeInDuration = 0.4f;
+
+        Color startColor = topBackgroundImage.color;
+        Color blackColor = new Color(0f, 0f, 0f, startColor.a);
+        Color fullColor = new Color(1f, 1f, 1f, startColor.a);
+
+        // 1. 완전히 RGB 0, 0, 0까지 어두워지기 (0.4초)
+        float elapsed = 0f;
+        while (elapsed < fadeOutDuration)
+        {
+            elapsed += Time.deltaTime;
+            topBackgroundImage.color = Color.Lerp(startColor, blackColor, elapsed / fadeOutDuration);
+            yield return null;
+        }
+        topBackgroundImage.color = blackColor;
+
+        // 2. 완전히 어두워진 상태에서 이미지 교체
+        topBackgroundImage.sprite = targetSprite;
+
+        // 3. 다시 원래 밝기로 돌아오기 (0.4초)
+        elapsed = 0f;
+        while (elapsed < fadeInDuration)
+        {
+            elapsed += Time.deltaTime;
+            topBackgroundImage.color = Color.Lerp(blackColor, fullColor, elapsed / fadeInDuration);
+            yield return null;
+        }
+        topBackgroundImage.color = fullColor;
+
+        backgroundFadeCoroutine = null;
+    }
+
+    /// <summary>
     /// 특정 레벨에 도달하기 위해 필요한 총 누적 점수를 반환합니다.
-    /// (예: 1레벨 -> 100, 2레벨 -> 300, 3레벨 -> 600)
+    /// (예: 1레벨 -> 50, 2레벨 -> 150, 3레벨 -> 300)
     /// </summary>
     public int GetRequiredScoreForLevel(int targetLevel)
     {
         if (targetLevel <= 0) return 0;
-        return 50 * targetLevel * (targetLevel + 1);
+        return 25 * targetLevel * (targetLevel + 1);
     }
 }
