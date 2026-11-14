@@ -35,18 +35,25 @@ public class RotateAbility : MonoBehaviour
     [Tooltip("Rotate 버튼 컴포넌트 (비어있으면 현재 오브젝트에서 자동 탐색)")]
     [SerializeField] private Button rotateButton;
 
+    [Header("키캡 스프라이트 설정")]
+    [Tooltip("일반(normal) 상태 스프라이트 (인덱스 0~3: 남은 횟수 0~3)")]
+    [SerializeField] private Sprite[] normalSprites;
+
+    [Tooltip("눌림(pressed) 상태 스프라이트 (인덱스 0~3: 남은 횟수 0~3)")]
+    [SerializeField] private Sprite[] pressedSprites;
+
     [Header("버튼 하이라이트 UI 설정")]
-    [Tooltip("어빌리티 활성화 시 버튼에 적용할 강조 색상 (기본값: 밝은 황금빛)")]
+    [Tooltip("어빌리티 활성화 시 버튼에 적용할 강조 색상 (스프라이트 미사용 시 기본값)")]
     [SerializeField] private Color buttonActiveColor = new Color(1f, 0.88f, 0.35f, 1f);
 
-    [Tooltip("어빌리티 활성화 시 버튼 확대 배율 (기본값: 1.12배)")]
-    [SerializeField] private float buttonActiveScale = 1.12f;
+    [Tooltip("어빌리티 활성화 시 버튼 확대 배율 (기본값: 1.0배)")]
+    [SerializeField] private float buttonActiveScale = 1.0f;
 
     [Tooltip("어빌리티 활성화 시 버튼이 부드럽게 숨쉬듯 펄스 애니메이션을 재생할지 여부")]
-    [SerializeField] private bool usePulseAnimation = true;
+    [SerializeField] private bool usePulseAnimation = false;
 
     [Tooltip("어빌리티 활성화 시 외곽선(Outline) 강조를 표시할지 여부")]
-    [SerializeField] private bool useOutlineHighlight = true;
+    [SerializeField] private bool useOutlineHighlight = false;
 
     [Header("보드 참조")]
     [Tooltip("TileBoard 컴포넌트 참조 (비어있으면 씬에서 자동 탐색)")]
@@ -486,40 +493,7 @@ public class RotateAbility : MonoBehaviour
     }
 
     /// <summary>
-    /// 남은 로테이트 사용 횟수 UI 텍스트를 갱신합니다.
-    /// </summary>
-    public void UpdateRotateCountUI()
-    {
-        if (rotateCountText != null)
-        {
-            rotateCountText.text = rotateCount.ToString();
-        }
-    }
-
-    /// <summary>
-    /// 횟수가 모두 소진되었을 때 버튼 상호작용을 비활성화합니다.
-    /// </summary>
-    public void UpdateRotateButtonState()
-    {
-        if (rotateButton != null)
-        {
-            rotateButton.interactable = rotateCount > 0;
-        }
-    }
-
-    /// <summary>
-    /// 로테이트 사용 횟수를 최대치(3회)로 초기화합니다. (새 게임 시작 시 호출)
-    /// </summary>
-    public void ResetRotateCount()
-    {
-        CancelRotateMode();
-        rotateCount = maxRotateCount;
-        UpdateRotateCountUI();
-        UpdateRotateButtonState();
-    }
-
-    /// <summary>
-    /// 버튼 하이라이트 관련 원본 값 초기화 및 아웃라인 설정을 수행합니다.
+    /// 버튼 하이라이트 관련 원본 값 초기화 및 설정을 수행합니다.
     /// </summary>
     private void InitButtonHighlight()
     {
@@ -550,19 +524,21 @@ public class RotateAbility : MonoBehaviour
 
     /// <summary>
     /// 로테이트 버튼의 활성화/비활성화 하이라이트 상태를 적용합니다.
+    /// 활성화 시 pressed 스프라이트, 비활성화 시 normal 스프라이트로 전환됩니다.
     /// </summary>
     private void SetButtonHighlight(bool isActive)
     {
         if (rotateButton == null) return;
 
+        if (buttonPulseCoroutine != null)
+        {
+            StopCoroutine(buttonPulseCoroutine);
+            buttonPulseCoroutine = null;
+        }
+
         if (isActive)
         {
-            if (buttonPulseCoroutine != null)
-            {
-                StopCoroutine(buttonPulseCoroutine);
-            }
-
-            if (usePulseAnimation)
+            if (usePulseAnimation && gameObject.activeInHierarchy)
             {
                 buttonPulseCoroutine = StartCoroutine(ButtonPulseRoutine());
             }
@@ -571,17 +547,6 @@ public class RotateAbility : MonoBehaviour
                 rotateButton.transform.localScale = originalButtonScale * buttonActiveScale;
             }
 
-            if (buttonImage != null)
-            {
-                buttonImage.color = buttonActiveColor;
-            }
-
-            ColorBlock cb = rotateButton.colors;
-            cb.normalColor = buttonActiveColor;
-            cb.highlightedColor = buttonActiveColor;
-            cb.selectedColor = buttonActiveColor;
-            rotateButton.colors = cb;
-
             if (buttonOutline != null && useOutlineHighlight)
             {
                 buttonOutline.enabled = true;
@@ -589,26 +554,85 @@ public class RotateAbility : MonoBehaviour
         }
         else
         {
-            if (buttonPulseCoroutine != null)
-            {
-                StopCoroutine(buttonPulseCoroutine);
-                buttonPulseCoroutine = null;
-            }
-
             rotateButton.transform.localScale = originalButtonScale;
-
-            if (buttonImage != null)
-            {
-                buttonImage.color = originalButtonColor;
-            }
-
-            rotateButton.colors = originalColorBlock;
 
             if (buttonOutline != null)
             {
                 buttonOutline.enabled = false;
             }
         }
+
+        // 키캡 스프라이트 갱신 (normal <-> pressed)
+        UpdateButtonVisual();
+    }
+
+    /// <summary>
+    /// 남은 사용 횟수와 활성화(pressed) 상태에 맞춰 버튼의 키캡 스프라이트와 상호작용 상태를 갱신합니다.
+    /// </summary>
+    public void UpdateButtonVisual()
+    {
+        if (buttonImage == null && rotateButton != null)
+        {
+            buttonImage = rotateButton.GetComponent<Image>();
+        }
+
+        if (buttonImage != null)
+        {
+            int countIndex = Mathf.Clamp(rotateCount, 0, 3);
+            Sprite targetSprite = null;
+
+            if (isRotateMode && pressedSprites != null && countIndex < pressedSprites.Length && pressedSprites[countIndex] != null)
+            {
+                targetSprite = pressedSprites[countIndex];
+            }
+            else if (normalSprites != null && countIndex < normalSprites.Length && normalSprites[countIndex] != null)
+            {
+                targetSprite = normalSprites[countIndex];
+            }
+
+            if (targetSprite != null)
+            {
+                buttonImage.sprite = targetSprite;
+                buttonImage.color = Color.white; // 키캡 본래 그래픽 색상 온전히 표시
+                buttonImage.preserveAspect = true;
+            }
+        }
+
+        if (rotateCountText != null)
+        {
+            rotateCountText.text = rotateCount.ToString();
+        }
+
+        if (rotateButton != null)
+        {
+            rotateButton.interactable = rotateCount > 0;
+        }
+    }
+
+    /// <summary>
+    /// 남은 로테이트 사용 횟수 UI 텍스트를 갱신합니다.
+    /// </summary>
+    public void UpdateRotateCountUI()
+    {
+        UpdateButtonVisual();
+    }
+
+    /// <summary>
+    /// 횟수가 모두 소진되었을 때 버튼 상호작용을 비활성화합니다.
+    /// </summary>
+    public void UpdateRotateButtonState()
+    {
+        UpdateButtonVisual();
+    }
+
+    /// <summary>
+    /// 로테이트 사용 횟수를 최대치(3회)로 초기화합니다. (새 게임 시작 시 호출)
+    /// </summary>
+    public void ResetRotateCount()
+    {
+        CancelRotateMode();
+        rotateCount = maxRotateCount;
+        UpdateButtonVisual();
     }
 
     /// <summary>

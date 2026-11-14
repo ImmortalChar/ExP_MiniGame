@@ -16,10 +16,10 @@ public class BombAbility : MonoBehaviour
 {
     [Header("폭탄 횟수 관리")]
     [Tooltip("폭탄 어빌리티의 최대 사용 가능 횟수")]
-    [SerializeField] private int maxBombCount = 1;
+    [SerializeField] private int maxBombCount = 3;
 
     [Tooltip("현재 남은 폭탄 사용 횟수 (기본값: 3)")]
-    [SerializeField] private int bombCount = 1;
+    [SerializeField] private int bombCount = 3;
 
     [Header("폭탄 옵션")]
     [Tooltip("중심 칸으로 선택할 때 반드시 타일이 존재해야 하는지 여부 (기본값: true, false면 빈 칸도 중심점으로 선택 가능)")]
@@ -39,18 +39,25 @@ public class BombAbility : MonoBehaviour
     [Tooltip("Bomb 버튼 컴포넌트 (비어있으면 현재 오브젝트에서 자동 탐색)")]
     [SerializeField] private Button bombButton;
 
+    [Header("키캡 스프라이트 설정")]
+    [Tooltip("일반(normal) 상태 스프라이트 (인덱스 0~3: 남은 횟수 0~3)")]
+    [SerializeField] private Sprite[] normalSprites;
+
+    [Tooltip("눌림(pressed) 상태 스프라이트 (인덱스 0~3: 남은 횟수 0~3)")]
+    [SerializeField] private Sprite[] pressedSprites;
+
     [Header("버튼 하이라이트 UI 설정")]
-    [Tooltip("어빌리티 활성화 시 버튼에 적용할 강조 색상 (기본값: 밝은 황금빛)")]
+    [Tooltip("어빌리티 활성화 시 버튼에 적용할 강조 색상 (스프라이트 미사용 시 기본값)")]
     [SerializeField] private Color buttonActiveColor = new Color(1f, 0.88f, 0.35f, 1f);
 
-    [Tooltip("어빌리티 활성화 시 버튼 확대 배율 (기본값: 1.12배)")]
-    [SerializeField] private float buttonActiveScale = 1.12f;
+    [Tooltip("어빌리티 활성화 시 버튼 확대 배율 (기본값: 1.0배)")]
+    [SerializeField] private float buttonActiveScale = 1.0f;
 
     [Tooltip("어빌리티 활성화 시 버튼이 부드럽게 숨쉬듯 펄스 애니메이션을 재생할지 여부")]
-    [SerializeField] private bool usePulseAnimation = true;
+    [SerializeField] private bool usePulseAnimation = false;
 
     [Tooltip("어빌리티 활성화 시 외곽선(Outline) 강조를 표시할지 여부")]
-    [SerializeField] private bool useOutlineHighlight = true;
+    [SerializeField] private bool useOutlineHighlight = false;
 
     [Header("보드 참조")]
     [Tooltip("TileBoard 컴포넌트 참조 (비어있으면 씬에서 자동 탐색)")]
@@ -468,6 +475,7 @@ public class BombAbility : MonoBehaviour
 
     /// <summary>
     /// 폭탄 버튼의 활성화/비활성화 하이라이트 상태를 적용합니다.
+    /// 활성화 시 pressed 스프라이트, 비활성화 시 normal 스프라이트로 전환됩니다.
     /// </summary>
     /// <param name="isActive">활성화 여부</param>
     public void SetButtonHighlight(bool isActive)
@@ -491,16 +499,6 @@ public class BombAbility : MonoBehaviour
                 bombButton.transform.localScale = originalButtonScale * buttonActiveScale;
             }
 
-            if (buttonImage != null)
-            {
-                buttonImage.color = buttonActiveColor;
-            }
-
-            ColorBlock cb = bombButton.colors;
-            cb.normalColor = buttonActiveColor;
-            cb.selectedColor = buttonActiveColor;
-            bombButton.colors = cb;
-
             if (buttonOutline != null)
             {
                 buttonOutline.enabled = true;
@@ -510,18 +508,14 @@ public class BombAbility : MonoBehaviour
         {
             bombButton.transform.localScale = originalButtonScale;
 
-            if (buttonImage != null)
-            {
-                buttonImage.color = originalButtonColor;
-            }
-
-            bombButton.colors = originalColorBlock;
-
             if (buttonOutline != null)
             {
                 buttonOutline.enabled = false;
             }
         }
+
+        // 키캡 스프라이트 갱신 (normal <-> pressed)
+        UpdateButtonVisual();
     }
 
     /// <summary>
@@ -546,10 +540,37 @@ public class BombAbility : MonoBehaviour
     }
 
     /// <summary>
-    /// 폭탄 남은 횟수 UI 텍스트와 버튼 상태를 갱신합니다.
+    /// 남은 사용 횟수와 활성화(pressed) 상태에 맞춰 버튼의 키캡 스프라이트와 상호작용 상태를 갱신합니다.
     /// </summary>
-    public void UpdateBombCountUI()
+    public void UpdateButtonVisual()
     {
+        if (buttonImage == null && bombButton != null)
+        {
+            buttonImage = bombButton.GetComponent<Image>();
+        }
+
+        if (buttonImage != null)
+        {
+            int countIndex = Mathf.Clamp(bombCount, 0, 3);
+            Sprite targetSprite = null;
+
+            if (isBombMode && pressedSprites != null && countIndex < pressedSprites.Length && pressedSprites[countIndex] != null)
+            {
+                targetSprite = pressedSprites[countIndex];
+            }
+            else if (normalSprites != null && countIndex < normalSprites.Length && normalSprites[countIndex] != null)
+            {
+                targetSprite = normalSprites[countIndex];
+            }
+
+            if (targetSprite != null)
+            {
+                buttonImage.sprite = targetSprite;
+                buttonImage.color = Color.white; // 키캡 본래 그래픽 색상 온전히 표시
+                buttonImage.preserveAspect = true;
+            }
+        }
+
         if (bombCountText != null)
         {
             bombCountText.text = bombCount.ToString();
@@ -559,6 +580,14 @@ public class BombAbility : MonoBehaviour
         {
             bombButton.interactable = bombCount > 0;
         }
+    }
+
+    /// <summary>
+    /// 폭탄 남은 횟수 UI 텍스트와 버튼 상태를 갱신합니다.
+    /// </summary>
+    public void UpdateBombCountUI()
+    {
+        UpdateButtonVisual();
     }
 
     /// <summary>

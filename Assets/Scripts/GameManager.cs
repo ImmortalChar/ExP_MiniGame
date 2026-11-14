@@ -101,6 +101,7 @@ public class GameManager : MonoBehaviour
         // 2. 게임 오버 UI 창을 숨기고 터치/클릭을 비활성화합니다.
         gameOver.alpha = 0f;
         gameOver.interactable = false;
+        gameOver.blocksRaycasts = false;
 
         // 3. 보드를 초기화하고 시작 타일 2개를 생성한 뒤 입력을 활성화합니다.
         board.ClearBoard();
@@ -163,6 +164,7 @@ public class GameManager : MonoBehaviour
         board.enabled = false;
         // 게임 오버 UI의 버튼 클릭 등을 활성화합니다.
         gameOver.interactable = true;
+        gameOver.blocksRaycasts = true;
 
         // 게임 오버 창이 서서히 나타나도록 페이드 인 애니메이션을 실행합니다 (1초 지연 후 0.5초 동안 서서히 등장).
         StartCoroutine(Fade(gameOver, 1f, 1f));

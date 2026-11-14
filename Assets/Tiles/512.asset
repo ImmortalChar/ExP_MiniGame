@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6da7eb619f13b9e438623a1594a8013d, type: 3}
   m_Name: 512
   m_EditorClassIdentifier: 
+  number: 512
   backgroundColor: {r: 0.92941177, g: 0.7882353, b: 0.3137255, a: 1}
   textColor: {r: 0.9764706, g: 0.9647059, b: 0.9490196, a: 1}
-  number: 512
+  tileSprite: {fileID: 6085104917714815541, guid: e1c69b4e5d9b2124989ecd580a8b8ba3, type: 3}
+  specialTileSprite: {fileID: 0}

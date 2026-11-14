@@ -51,6 +51,11 @@ public class Tile : MonoBehaviour
     /// </summary>
     private TextMeshProUGUI text;
 
+    /// <summary>
+    /// 프리팹 원본에 설정되어 있던 기본 타일 스프라이트 (스프라이트가 없는 4096 이상 복구용)
+    /// </summary>
+    private Sprite defaultTileSprite;
+
     private Coroutine highlightCoroutine;
     private Vector3 baseScale = Vector3.one;
 
@@ -73,7 +78,14 @@ public class Tile : MonoBehaviour
     /// </summary>
     private void EnsureComponents()
     {
-        if (background == null) background = GetComponent<Image>();
+        if (background == null)
+        {
+            background = GetComponent<Image>();
+            if (background != null && defaultTileSprite == null)
+            {
+                defaultTileSprite = background.sprite;
+            }
+        }
         if (text == null) text = GetComponentInChildren<TextMeshProUGUI>();
     }
 
@@ -99,29 +111,57 @@ public class Tile : MonoBehaviour
     }
 
     /// <summary>
-    /// 현재 상태와 특수 타일 여부에 따라 UI(배경색, 텍스트 색상, 텍스트 내용)를 갱신합니다.
+    /// 현재 상태와 특수 타일 여부에 따라 UI(배경색, 스프라이트, 텍스트)를 갱신합니다.
+    /// A~K(2~2048)는 키캡 스프라이트를 적용하고, L(4096) 이상은 기존 숫자 타일을 유지합니다.
     /// </summary>
     public void UpdateVisual()
     {
         if (state == null) return;
         EnsureComponents();
 
-        if (isTimerBonus)
+        // 1. 특수(골든) 타일 여부에 따라 우선 적용할 스프라이트 결정
+        Sprite spriteToUse = null;
+        if (isTimerBonus && state.specialTileSprite != null)
         {
-            if (background != null) background.color = bonusBackgroundColor;
+            spriteToUse = state.specialTileSprite;
+        }
+        else if (state.tileSprite != null)
+        {
+            spriteToUse = state.tileSprite;
+        }
+
+        // 2. 스프라이트가 지정되어 있는 경우 (알파벳 키캡 타일)
+        if (spriteToUse != null)
+        {
+            if (background != null)
+            {
+                background.sprite = spriteToUse;
+                background.color = Color.white; // 키캡 자체의 그래픽 색상 온전히 표시
+            }
+
+            // 키캡 자체에 알파벳이 그려져 있으므로 텍스트 컴포넌트 비활성화
             if (text != null)
             {
-                text.color = bonusTextColor;
-                text.text = state.number + bonusTextSuffix;
+                text.gameObject.SetActive(false);
             }
         }
         else
         {
-            if (background != null) background.color = state.backgroundColor;
+            // 3. 스프라이트가 없는 경우 (L = 4096 이상, 기존 타일 방식 유지)
+            if (background != null)
+            {
+                if (defaultTileSprite != null)
+                {
+                    background.sprite = defaultTileSprite;
+                }
+                background.color = isTimerBonus ? bonusBackgroundColor : state.backgroundColor;
+            }
+
             if (text != null)
             {
-                text.color = state.textColor;
-                text.text = state.number.ToString();
+                text.gameObject.SetActive(true);
+                text.color = isTimerBonus ? bonusTextColor : state.textColor;
+                text.text = isTimerBonus ? (state.number + bonusTextSuffix) : state.number.ToString();
             }
         }
     }

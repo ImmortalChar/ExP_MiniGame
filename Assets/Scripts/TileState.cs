@@ -16,4 +16,11 @@ public class TileState : ScriptableObject
 
     [Tooltip("타일 위 숫자의 텍스트 색상")]
     public Color textColor;
+
+    [Header("스프라이트 설정")]
+    [Tooltip("타일에 표시할 알파벳/키캡 기본 스프라이트 (null이면 기존 배경색과 텍스트 사용)")]
+    public Sprite tileSprite;
+
+    [Tooltip("특수(골든) 타일일 때 표시할 스프라이트 (예: Golden A)")]
+    public Sprite specialTileSprite;
 }

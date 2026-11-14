@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
@@ -24,6 +25,9 @@ public class Timer : MonoBehaviour
     [Header("UI 연결 ")]
     [Tooltip("남은 시간을 표시할 TextMeshPro UI (연결하지 않아도 정상 작동)")]
     [SerializeField] private TextMeshProUGUI timerText;
+
+    [Tooltip("남은 시간을 시각적으로 표시할 게이지 바 이미지 (연결하지 않아도 정상 작동)")]
+    [SerializeField] private Image timeBarFill;
 
     /// <summary>
     /// 현재 남은 시간 (초)
@@ -116,8 +120,14 @@ public class Timer : MonoBehaviour
     {
         if (timerText != null)
         {
-            // 남은 시간을 소수점 첫째 자리까지 표시 (예: 60.0, 59.4...)
-            timerText.text = CurrentTime.ToString("F1");
+            // 남은 시간을 올림 정수로 깔끔하게 표시 (예: 60, 59, 58... 0)
+            int seconds = Mathf.CeilToInt(Mathf.Max(0f, CurrentTime));
+            timerText.text = seconds.ToString();
+        }
+
+        if (timeBarFill != null)
+        {
+            timeBarFill.fillAmount = Mathf.Clamp01(CurrentTime / initialTime);
         }
     }
 }
