@@ -17,3 +17,7 @@ MonoBehaviour:
   textColor: {r: 0.46666667, g: 0.43137255, b: 0.39607844, a: 1}
   tileSprite: {fileID: -5001193034434423716, guid: eb83a918eddca474582fd3e03858935d, type: 3}
   specialTileSprite: {fileID: 1554948485175520931, guid: 14872bdbb1740a64aa163cdaf2ee24a7, type: 3}
+  specialTileSpriteSilver: {fileID: 8358636561249086723, guid: 16478270b9c39934da416132a9d057f4, type: 3}
+  tileScale: {x: 1, y: 1}
+  specialTileScaleGolden: {x: 1.1, y: 1}
+  specialTileScaleSilver: {x: 1.1, y: 1}

@@ -17,6 +17,9 @@ public class TileBoard : MonoBehaviour
     [SerializeField] private TileState[] tileStates;
 
     [Header("특수 타일 (타이머 보너스) 설정")]
+    [Tooltip("특수 타일에 적용할 스킨 타입 (Golden 또는 Silver)")]
+    [SerializeField] private SpecialTileSkin specialTileSkin = SpecialTileSkin.Golden;
+
     [Tooltip("새로 생성되는 2 타일이 특수 타일로 생성될 확률 (0.2 = 20%)")]
     [Range(0f, 1f)]
     [SerializeField] private float specialTileProbability = 0.2f;
@@ -55,11 +58,66 @@ public class TileBoard : MonoBehaviour
     /// </summary>
     private bool waiting;
 
+    public static TileBoard Instance { get; private set; }
+
+    /// <summary>
+    /// 현재 설정된 특수 타일 스킨 타입 (Golden 또는 Silver)
+    /// </summary>
+    public SpecialTileSkin ActiveSpecialTileSkin
+    {
+        get => specialTileSkin;
+        set => SetSpecialTileSkin(value);
+    }
+
+    /// <summary>
+    /// 외부에서 타일 상태 데이터 배열을 조회할 수 있는 프로퍼티입니다.
+    /// </summary>
+    public TileState[] TileStates => tileStates;
+
+    /// <summary>
+    /// 특수 타일 스킨을 변경하고, 현재 보드에 있는 특수 타일들의 비주얼도 즉시 갱신합니다.
+    /// </summary>
+    /// <param name="skin">적용할 스킨 (Golden 또는 Silver)</param>
+    public void SetSpecialTileSkin(SpecialTileSkin skin)
+    {
+        specialTileSkin = skin;
+        UpdateAllTilesVisual();
+    }
+
+    /// <summary>
+    /// 현재 보드 위에 존재하는 모든 타일들의 비주얼(스케일, 스프라이트)을 일괄 갱신합니다.
+    /// </summary>
+    public void UpdateAllTilesVisual()
+    {
+        if (tiles != null)
+        {
+            foreach (var tile in tiles)
+            {
+                if (tile != null)
+                {
+                    tile.UpdateVisual();
+                }
+            }
+        }
+    }
+
+    private void OnValidate()
+    {
+        if (Application.isPlaying)
+        {
+            UpdateAllTilesVisual();
+        }
+    }
+
     /// <summary>
     /// 컴포넌트 초기화: 자식에서 TileGrid를 찾고 타일 보관용 리스트를 초기화합니다.
     /// </summary>
     private void Awake()
     {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
         grid = GetComponentInChildren<TileGrid>();
         tiles = new List<Tile>(16); // 4x4 보드이므로 기본 용량을 16으로 잡습니다.
     }
@@ -71,12 +129,14 @@ public class TileBoard : MonoBehaviour
     public void ClearBoard()
     {
         // 1. 모든 그리드 칸에서 타일 연결을 해제합니다.
-        foreach (var cell in grid.cells) {
+        foreach (var cell in grid.cells)
+        {
             cell.tile = null;
         }
 
         // 2. 화면에 생성되어 있던 타일 오브젝트들을 모두 삭제합니다.
-        foreach (var tile in tiles) {
+        foreach (var tile in tiles)
+        {
             Destroy(tile.gameObject);
         }
 
@@ -99,7 +159,7 @@ public class TileBoard : MonoBehaviour
         // 지정된 확률(기본 20%)로 특수 2 타일(타이머 보너스)로 설정
         if (Random.value < specialTileProbability)
         {
-            tile.SetTimerBonus(true);
+            tile.SetTimerBonus(true, specialTileSkin);
         }
 
         // 그리드에서 무작위 빈 칸을 찾아 배치합니다.
@@ -115,13 +175,14 @@ public class TileBoard : MonoBehaviour
     /// <param name="cell">배치할 셀</param>
     /// <param name="state">적용할 타일 상태</param>
     /// <param name="isTimerBonus">특수 타일 여부</param>
-    public void CreateTile(TileCell cell, TileState state, bool isTimerBonus = false)
+    /// <param name="skin">특수 타일 스킨 타입</param>
+    public void CreateTile(TileCell cell, TileState state, bool isTimerBonus = false, SpecialTileSkin skin = SpecialTileSkin.Golden)
     {
         Tile tile = Instantiate(tilePrefab, grid.transform);
         tile.SetState(state);
         if (isTimerBonus)
         {
-            tile.SetTimerBonus(true);
+            tile.SetTimerBonus(true, skin);
         }
         tile.Spawn(cell);
         tiles.Add(tile);
@@ -150,7 +211,8 @@ public class TileBoard : MonoBehaviour
     /// </summary>
     public TileState GetTileState(int index)
     {
-        if (index >= 0 && index < tileStates.Length) {
+        if (index >= 0 && index < tileStates.Length)
+        {
             return tileStates[index];
         }
         return null;
@@ -159,7 +221,7 @@ public class TileBoard : MonoBehaviour
     /// <summary>
     /// 매 프레임마다 플레이어의 키 입력을 감지함.
     /// </summary>
-        private void Update()
+    private void Update()
     {
         // 타일 이동 애니메이션 중에는 입력을 받지 않습니다.
         if (waiting) return;
@@ -174,7 +236,7 @@ public class TileBoard : MonoBehaviour
     /// <summary>
     /// 모바일 터치 및 에디터 마우스 드래그를 감지하여 타일을 이동시킵니다.
     /// </summary>
-        private void HandleSwipeInput()
+    private void HandleSwipeInput()
     {
         // 1. 터치 시작 (클릭 시작)
         if (Input.GetMouseButtonDown(0))
@@ -235,24 +297,28 @@ public class TileBoard : MonoBehaviour
     /// </summary>
     private void HandleKeyboardInput()
     {
-        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow)) {
+        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow))
+        {
             MoveUp();
-        } 
-        else if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow)) {
+        }
+        else if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.LeftArrow))
+        {
             MoveLeft();
-        } 
-        else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) {
+        }
+        else if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+        {
             MoveDown();
-        } 
-        else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow)) {
+        }
+        else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.RightArrow))
+        {
             MoveRight();
         }
     }
 
     // 방향별 Move 호출 메서드 분리 (가독성 향상)
-    private void MoveUp()    => Move(Vector2Int.up, 0, 1, 1, 1);
-    private void MoveLeft()  => Move(Vector2Int.left, 1, 1, 0, 1);
-    private void MoveDown()  => Move(Vector2Int.down, 0, 1, grid.Height - 2, -1);
+    private void MoveUp() => Move(Vector2Int.up, 0, 1, 1, 1);
+    private void MoveLeft() => Move(Vector2Int.left, 1, 1, 0, 1);
+    private void MoveDown() => Move(Vector2Int.down, 0, 1, grid.Height - 2, -1);
     private void MoveRight() => Move(Vector2Int.right, grid.Width - 2, -1, 0, 1);
 
     /// <summary>
@@ -267,7 +333,8 @@ public class TileBoard : MonoBehaviour
     private void Move(Vector2Int direction, int startX, int incrementX, int startY, int incrementY)
     {
         // 타일 이동을 시도하기 직전의 상태를 임시로 기록해 둡니다.
-        if (BoardHistoryManager.Instance != null) {
+        if (BoardHistoryManager.Instance != null)
+        {
             BoardHistoryManager.Instance.PrepareStateBeforeMove();
         }
 
@@ -281,7 +348,8 @@ public class TileBoard : MonoBehaviour
                 TileCell cell = grid.GetCell(x, y);
 
                 // 칸에 타일이 존재한다면 해당 타일을 목표 방향으로 밀어봅니다.
-                if (cell.Occupied) {
+                if (cell.Occupied)
+                {
                     // changed |= MoveTile(...) : 하나라도 움직였다면 changed가 true가 됩니다.
                     changed |= MoveTile(cell.tile, direction);
                 }
@@ -289,16 +357,21 @@ public class TileBoard : MonoBehaviour
         }
 
         // 최소 하나의 타일이라도 움직이거나 합쳐졌다면, 애니메이션 대기 및 후속 처리 코루틴을 실행합니다.
-        if (changed) {
+        if (changed)
+        {
             // 실제로 보드에 변화가 발생했으므로 직전 상태로 확정 저장합니다.
-            if (BoardHistoryManager.Instance != null) {
+            if (BoardHistoryManager.Instance != null)
+            {
                 BoardHistoryManager.Instance.CommitPendingState();
             }
 
             StartCoroutine(WaitForChanges());
-        } else {
+        }
+        else
+        {
             // 타일이 전혀 움직이지 않았으므로 임시 백업을 취소합니다.
-            if (BoardHistoryManager.Instance != null) {
+            if (BoardHistoryManager.Instance != null)
+            {
                 BoardHistoryManager.Instance.CancelPendingState();
             }
         }
@@ -407,7 +480,8 @@ public class TileBoard : MonoBehaviour
     {
         for (int i = 0; i < tileStates.Length; i++)
         {
-            if (state == tileStates[i]) {
+            if (state == tileStates[i])
+            {
                 return i;
             }
         }
@@ -428,17 +502,20 @@ public class TileBoard : MonoBehaviour
         waiting = false; // 입력 차단 해제
 
         // 모든 타일의 합체 잠금(locked) 플래그를 해제하여 다음 턴에 다시 합쳐질 수 있도록 합니다.
-        foreach (var tile in tiles) {
+        foreach (var tile in tiles)
+        {
             if (tile != null) tile.locked = false;
         }
 
         // 보드에 빈 칸이 남아있다면 새 타일 하나를 생성합니다.
-        if (tiles.Count != grid.Size) {
+        if (tiles.Count != grid.Size)
+        {
             CreateTile();
         }
 
         // 더 이상 움직일 수 없는 상태인지(게임 오버) 확인합니다.
-        if (CheckForGameOver()) {
+        if (CheckForGameOver())
+        {
             GameManager.Instance.GameOver();
         }
     }
@@ -451,7 +528,8 @@ public class TileBoard : MonoBehaviour
     public bool CheckForGameOver()
     {
         // 아직 빈 칸이 남아있다면 게임 오버가 아닙니다.
-        if (tiles.Count != grid.Size) {
+        if (tiles.Count != grid.Size)
+        {
             return false;
         }
 
@@ -465,22 +543,26 @@ public class TileBoard : MonoBehaviour
             TileCell right = grid.GetAdjacentCell(tile.cell, Vector2Int.right);
 
             // 위쪽 타일과 합칠 수 있는 경우
-            if (up != null && CanMerge(tile, up.tile)) {
+            if (up != null && CanMerge(tile, up.tile))
+            {
                 return false;
             }
 
             // 아래쪽 타일과 합칠 수 있는 경우
-            if (down != null && CanMerge(tile, down.tile)) {
+            if (down != null && CanMerge(tile, down.tile))
+            {
                 return false;
             }
 
             // 왼쪽 타일과 합칠 수 있는 경우
-            if (left != null && CanMerge(tile, left.tile)) {
+            if (left != null && CanMerge(tile, left.tile))
+            {
                 return false;
             }
 
             // 오른쪽 타일과 합칠 수 있는 경우
-            if (right != null && CanMerge(tile, right.tile)) {
+            if (right != null && CanMerge(tile, right.tile))
+            {
                 return false;
             }
         }

@@ -23,13 +23,15 @@ public class BoardHistoryManager : MonoBehaviour
         public int number;             // 타일의 숫자값 (2, 4, 8, ...)
         public int stateIndex;         // TileBoard의 tileStates 배열 인덱스
         public bool isTimerBonus;      // 특수 타일 (타이머 보너스) 여부
+        public SpecialTileSkin specialTileSkin; // 특수 타일 스킨 타입
 
-        public TileData(Vector2Int coordinates, int number, int stateIndex, bool isTimerBonus = false)
+        public TileData(Vector2Int coordinates, int number, int stateIndex, bool isTimerBonus = false, SpecialTileSkin specialTileSkin = SpecialTileSkin.Golden)
         {
             this.coordinates = coordinates;
             this.number = number;
             this.stateIndex = stateIndex;
             this.isTimerBonus = isTimerBonus;
+            this.specialTileSkin = specialTileSkin;
         }
     }
 
@@ -159,7 +161,7 @@ public class BoardHistoryManager : MonoBehaviour
                 TileState state = board.GetTileState(data.stateIndex);
                 if (state != null)
                 {
-                    board.CreateTile(cell, state, data.isTimerBonus);
+                    board.CreateTile(cell, state, data.isTimerBonus, data.specialTileSkin);
                 }
             }
         }
@@ -201,7 +203,7 @@ public class BoardHistoryManager : MonoBehaviour
             if (cell.Occupied && cell.tile != null && cell.tile.state != null)
             {
                 int stateIndex = board.IndexOf(cell.tile.state);
-                tileList.Add(new TileData(cell.coordinates, cell.tile.state.number, stateIndex, cell.tile.isTimerBonus));
+                tileList.Add(new TileData(cell.coordinates, cell.tile.state.number, stateIndex, cell.tile.isTimerBonus, cell.tile.specialTileSkin));
             }
         }
 

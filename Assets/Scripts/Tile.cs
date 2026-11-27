@@ -31,6 +31,11 @@ public class Tile : MonoBehaviour
     /// </summary>
     public bool isTimerBonus { get; private set; }
 
+    /// <summary>
+    /// 특수 타일일 때 적용할 스킨 (Golden 또는 Silver)
+    /// </summary>
+    public SpecialTileSkin specialTileSkin { get; private set; } = SpecialTileSkin.Golden;
+
     [Header("특수 타일 (타이머 보너스) 비주얼 설정")]
     [Tooltip("특수 타일일 때 적용할 배경 색상 (황금빛 골드/오렌지)")]
     [SerializeField] private Color bonusBackgroundColor = new Color(1f, 0.82f, 0.35f, 1f);
@@ -101,12 +106,14 @@ public class Tile : MonoBehaviour
     }
 
     /// <summary>
-    /// 특수 타일(타이머 보너스) 여부를 설정하고 UI를 갱신합니다.
+    /// 특수 타일(타이머 보너스) 여부 및 스킨을 설정하고 UI를 갱신합니다.
     /// </summary>
     /// <param name="isBonus">특수 타일 여부</param>
-    public void SetTimerBonus(bool isBonus)
+    /// <param name="skin">적용할 특수 타일 스킨 (기본값: Golden)</param>
+    public void SetTimerBonus(bool isBonus, SpecialTileSkin skin = SpecialTileSkin.Golden)
     {
         this.isTimerBonus = isBonus;
+        this.specialTileSkin = skin;
         UpdateVisual();
     }
 
@@ -119,18 +126,26 @@ public class Tile : MonoBehaviour
         if (state == null) return;
         EnsureComponents();
 
-        // 1. 특수(골든) 타일 여부에 따라 우선 적용할 스프라이트 결정
+        // 1. 특수(골든/실버) 타일 여부에 따라 우선 적용할 스프라이트 결정
         Sprite spriteToUse = null;
-        if (isTimerBonus && state.specialTileSprite != null)
+        if (isTimerBonus)
         {
-            spriteToUse = state.specialTileSprite;
+            spriteToUse = state.GetSpecialTileSprite(specialTileSkin);
         }
         else if (state.tileSprite != null)
         {
             spriteToUse = state.tileSprite;
         }
 
-        // 2. 스프라이트가 지정되어 있는 경우 (알파벳 키캡 타일)
+        // 2. 크기(Scale) 배율 적용 (좌우 X / 상하 Y 분리)
+        Vector2 targetScale = state.GetScale(isTimerBonus, specialTileSkin);
+        baseScale = new Vector3(targetScale.x, targetScale.y, 1f);
+        if (highlightCoroutine == null)
+        {
+            transform.localScale = baseScale;
+        }
+
+        // 3. 스프라이트가 지정되어 있는 경우 (알파벳 키캡 타일)
         if (spriteToUse != null)
         {
             if (background != null)

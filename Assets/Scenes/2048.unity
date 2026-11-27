@@ -3287,6 +3287,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 19b4310b755bd894a999f0202d2f671d, type: 2}
   - {fileID: 11400000, guid: 0a300fade7d43e94abe37c35dc38c0d9, type: 2}
   - {fileID: 11400000, guid: 1be54a437c57bd940a0bc02aae22d9be, type: 2}
+  specialTileSkin: 1
   specialTileProbability: 0.2
   bonusTimeAmount: 1
   minSwipeDistance: 50
@@ -5711,7 +5712,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 7482667652216324306, guid: 311925a002f4447b3a28927169b83ea6, type: 3}
+  m_Sprite: {fileID: 8239862257114282606, guid: 145edfc4da72a904daf9dd7887e7844f, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
