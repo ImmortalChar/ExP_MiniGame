@@ -1,4 +1,4 @@
-using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -18,8 +18,14 @@ public class GameManager : MonoBehaviour
     [Tooltip("게임 보드를 제어하는 TileBoard 컴포넌트")]
     [SerializeField] private TileBoard board;
 
-    [Tooltip("게임 오버 시 나타날 UI 화면 (투명도 조절용 CanvasGroup)")]
-    [SerializeField] private CanvasGroup gameOver;
+    [Tooltip("게임 오버 시 나타날 UI 화면 (ABCityUI > GameOverScreen)")]
+    [SerializeField] private GameOverScreenUI gameOverScreen;
+
+    [Tooltip("일시정지 시 나타날 UI 화면 (ABCityUI > PauseScreen)")]
+    [SerializeField] private PauseScreenUI pauseScreen;
+
+    [Tooltip("기록을 저장하고 표시할 UI 화면 (ABCityUI > RecordsScreen)")]
+    [SerializeField] private RecordsScreenUI recordsScreen;
 
     [Tooltip("현재 점수를 표시하는 텍스트 UI")]
     [SerializeField] private TextMeshProUGUI scoreText;
@@ -45,10 +51,35 @@ public class GameManager : MonoBehaviour
     [Tooltip("Rotate 어빌리티 컴포넌트")]
     [SerializeField] private RotateAbility rotateAbility;
 
+    [Tooltip("장착된 스킬을 슬롯에 배치 및 초기화하는 AbilitySlotManager (비어있으면 자동 탐색)")]
+    [SerializeField] private AbilitySlotManager abilitySlotManager;
+
     /// <summary>
     /// 현재 게임의 획득 점수입니다.
     /// </summary>
     public int score { get; private set; } = 0;
+
+    /// <summary>
+    /// 게임 오버 중복 호출 방지 플래그입니다.
+    /// </summary>
+    private bool isGameOver = false;
+
+    /// <summary>
+    /// 일시정지 상태 플래그입니다.
+    /// </summary>
+    public bool IsPaused => isPaused;
+    private bool isPaused = false;
+    private bool wasBoardEnabledBeforePause = true;
+
+    /// <summary>
+    /// 점수 2배 버프를 활성화한 소스 목록 (Berserk, Goldentime 등)
+    /// </summary>
+    private readonly HashSet<object> doubleScoreSources = new HashSet<object>();
+
+    /// <summary>
+    /// 현재 점수 배율 (버프 활성 시 2배, 기본 1배)
+    /// </summary>
+    public int ScoreMultiplier => doubleScoreSources.Count > 0 ? 2 : 1;
 
     /// <summary>
     /// 싱글톤 패턴 초기화: 씬에 단 하나의 GameManager만 존재하도록 보장합니다.
@@ -67,7 +98,15 @@ public class GameManager : MonoBehaviour
     }
 
     if (rotateAbility == null) {
-        rotateAbility = FindFirstObjectByType<RotateAbility>();
+        rotateAbility = FindFirstObjectByType<RotateAbility>(FindObjectsInactive.Include);
+    }
+
+    if (abilitySlotManager == null) {
+        abilitySlotManager = FindFirstObjectByType<AbilitySlotManager>(FindObjectsInactive.Include);
+    }
+
+    if (pauseScreen == null) {
+        pauseScreen = FindFirstObjectByType<PauseScreenUI>(FindObjectsInactive.Include);
     }
 }
 
@@ -76,17 +115,33 @@ public class GameManager : MonoBehaviour
     /// </summary>
     private void OnDestroy()
     {
+        Time.timeScale = 1f;
         if (Instance == this) {
             Instance = null;
         }
     }
 
     /// <summary>
-    /// 첫 프레임 업데이트 전에 호출되어 새 게임을 자동으로 시작합니다.
+    /// 첫 프레임 업데이트 전에 호출됩니다.
+    /// 타이틀 화면의 Play 버튼으로 NewGame()이 호출되기 전까지는 보드와 타이머를 대기 상태로 둡니다.
     /// </summary>
     private void Start()
     {
-        NewGame();
+        if (board != null) {
+            board.enabled = false;
+        }
+
+        if (gameOverScreen != null) {
+            gameOverScreen.Hide();
+        }
+
+        if (pauseScreen != null) {
+            pauseScreen.Hide();
+        }
+
+        if (Timer.Instance != null) {
+            Timer.Instance.StopTimer();
+        }
     }
 
     /// <summary>
@@ -94,14 +149,23 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void NewGame()
     {
+        isGameOver = false;
+        isPaused = false;
+        Time.timeScale = 1f;
+        doubleScoreSources.Clear();
+
         // 1. 점수를 0으로 리셋하고, 저장된 최고 점수를 불러와 UI에 표시합니다.
         SetScore(0);
         hiscoreText.text = LoadHiscore().ToString();
 
-        // 2. 게임 오버 UI 창을 숨기고 터치/클릭을 비활성화합니다.
-        gameOver.alpha = 0f;
-        gameOver.interactable = false;
-        gameOver.blocksRaycasts = false;
+        // 2. 게임 오버 및 일시정지 UI 창을 숨깁니다.
+        if (gameOverScreen != null) {
+            gameOverScreen.Hide();
+        }
+
+        if (pauseScreen != null) {
+            pauseScreen.Hide();
+        }
 
         // 3. 보드를 초기화하고 시작 타일 2개를 생성한 뒤 입력을 활성화합니다.
         board.ClearBoard();
@@ -124,29 +188,19 @@ public class GameManager : MonoBehaviour
             undoAbility.ResetUndoCount();
         }
 
-        // 스왑 어빌리티 횟수를 초기화합니다.
-        if (swapAbility != null) {
-            swapAbility.ResetSwapCount();
-        }
-
-        // 텔레포트 어빌리티 횟수를 초기화합니다.
-        if (tpAbility != null) {
-            tpAbility.ResetTpCount();
-        }
-
-        // 폭탄 어빌리티 횟수를 초기화합니다.
-        if (bombAbility != null) {
-            bombAbility.ResetBombCount();
-        }
-
         // 지우기 어빌리티 횟수를 초기화합니다.
         if (eraseAbility != null) {
             eraseAbility.ResetEraseCount();
         }
 
-        // 회전 어빌리티 횟수를 초기화합니다.
-        if (rotateAbility != null) {
-            rotateAbility.ResetRotateCount();
+        // 장착된 스킬을 SkillTab 순서대로 슬롯에 배치하고 사용 횟수를 초기화합니다.
+        if (abilitySlotManager != null) {
+            abilitySlotManager.ResetEquippedAbilities();
+        } else {
+            if (swapAbility != null) swapAbility.ResetSwapCount();
+            if (tpAbility != null) tpAbility.ResetTpCount();
+            if (bombAbility != null) bombAbility.ResetBombCount();
+            if (rotateAbility != null) rotateAbility.ResetRotateCount();
         }
 
         // 배경음악(BGM)을 무작위로 재생합니다.
@@ -156,22 +210,93 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
+    /// 게임을 일시정지하고 타이머를 정지한 뒤 PauseScreen을 표시합니다.
+    /// (Canvas > OtherUI > Pause 버튼 클릭 시 호출)
+    /// </summary>
+    public void PauseGame()
+    {
+        if (isGameOver || isPaused) return;
+        if (Timer.Instance != null && !Timer.Instance.IsRunning) return;
+
+        isPaused = true;
+        wasBoardEnabledBeforePause = board != null && board.enabled;
+
+        if (board != null) {
+            board.enabled = false;
+        }
+
+        if (Timer.Instance != null) {
+            Timer.Instance.SetFrozen(this, true);
+        }
+
+        Time.timeScale = 0f;
+
+        if (pauseScreen != null) {
+            pauseScreen.Show();
+        }
+    }
+
+    /// <summary>
+    /// 일시정지 상태를 해제하고 진행 중이던 게임으로 복귀합니다.
+    /// (PauseScreen > ResumeButton 클릭 시 호출)
+    /// </summary>
+    public void ResumeGame()
+    {
+        if (!isPaused) return;
+
+        isPaused = false;
+        Time.timeScale = 1f;
+
+        if (Timer.Instance != null) {
+            Timer.Instance.SetFrozen(this, false);
+        }
+
+        if (pauseScreen != null) {
+            pauseScreen.Hide();
+        }
+
+        if (board != null && !isGameOver) {
+            board.enabled = wasBoardEnabledBeforePause;
+        }
+    }
+
+    /// <summary>
     /// 더 이상 타일을 움직일 수 없을 때 호출되는 게임 오버 처리 함수입니다.
     /// </summary>
     public void GameOver()
     {
+        if (isGameOver) return;
+        isGameOver = true;
+        isPaused = false;
+        Time.timeScale = 1f;
+        doubleScoreSources.Clear();
+
         // 보드의 타일 조작 입력을 비활성화합니다.
         board.enabled = false;
-        // 게임 오버 UI의 버튼 클릭 등을 활성화합니다.
-        gameOver.interactable = true;
-        gameOver.blocksRaycasts = true;
-
-        // 게임 오버 창이 서서히 나타나도록 페이드 인 애니메이션을 실행합니다 (1초 지연 후 0.5초 동안 서서히 등장).
-        StartCoroutine(Fade(gameOver, 1f, 1f));
 
         // 타이머 정지
         if (Timer.Instance != null) {
             Timer.Instance.StopTimer();
+        }
+
+        // 획득 점수의 1/10만큼 코인 지급
+        int earnedCoins = score / 10;
+        if (earnedCoins > 0) {
+            SaveData.Current.coin += earnedCoins;
+            SaveData.Save();
+        }
+
+        // 기록 화면에 점수, 플레이 시간, 레벨 저장
+        if (recordsScreen != null) {
+            float playTime = Timer.Instance != null ? Timer.Instance.ElapsedTime : 0f;
+            int level = Level.Instance != null ? Level.Instance.CalculateLevel(score) : 0;
+            recordsScreen.AddRecord(score, playTime, level);
+        }
+
+        // 게임 오버 UI에 점수를 설정하고 표시합니다.
+        if (gameOverScreen != null) {
+            gameOverScreen.SetScore(score);
+            gameOverScreen.Show();
         }
 
         // 게임 오버 시 BGM 정지
@@ -181,39 +306,23 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>
-    /// CanvasGroup의 알파(투명도) 값을 서서히 변화시키는 부드러운 페이드(Fade) 코루틴입니다.
+    /// 타일이 합쳐졌을 때 점수를 가산하는 함수입니다.
+    /// 점수 2배 버프(Berserk, Goldentime)가 활성화되어 있으면 2배로 적용됩니다.
     /// </summary>
-    /// <param name="canvasGroup">페이드 효과를 줄 대상 UI 그룹</param>
-    /// <param name="to">목표 알파 값 (0: 완전 투명, 1: 완전 불투명)</param>
-    /// <param name="delay">페이드 시작 전 대기할 지연 시간(초)</param>
-    private IEnumerator Fade(CanvasGroup canvasGroup, float to, float delay = 0f)
+    /// <param name="points">추가할 기본 점수 (새로 합쳐진 타일의 숫자)</param>
+    public void IncreaseScore(int points)
     {
-        // 시작 전 대기 시간이 있다면 기다립니다.
-        yield return new WaitForSeconds(delay);
-
-        float elapsed = 0f;
-        float duration = 0.5f; // 페이드에 걸리는 시간 (0.5초)
-        float from = canvasGroup.alpha; // 시작 투명도
-
-        // duration 동안 매 프레임 선형 보간(Mathf.Lerp)으로 투명도를 부드럽게 바꿉니다.
-        while (elapsed < duration)
-        {
-            canvasGroup.alpha = Mathf.Lerp(from, to, elapsed / duration);
-            elapsed += Time.deltaTime;
-            yield return null;
-        }
-
-        // 정확한 목표 값으로 설정합니다.
-        canvasGroup.alpha = to;
+        SetScore(score + points * ScoreMultiplier);
     }
 
     /// <summary>
-    /// 타일이 합쳐졌을 때 점수를 가산하는 함수입니다.
+    /// 특정 소스(어빌리티)의 점수 2배 버프 활성/해제를 등록합니다.
     /// </summary>
-    /// <param name="points">추가할 점수 (새로 합쳐진 타일의 숫자)</param>
-    public void IncreaseScore(int points)
+    public void SetDoubleScore(object source, bool active)
     {
-        SetScore(score + points);
+        if (source == null) return;
+        if (active) doubleScoreSources.Add(source);
+        else doubleScoreSources.Remove(source);
     }
 
     /// <summary>

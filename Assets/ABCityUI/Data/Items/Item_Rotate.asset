@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49c9b5f157c04f24a9a9370a48b32304, type: 3}
+  m_Name: Item_Rotate
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  skillType: 5
+  displayName: Rotate
+  description: "\uBC14\uAE65\uCABD \uD0C0\uC77C\uB4E4\uC744 90\uB3C4 \uB3CC\uB824\uC694."
+  normalSprites:
+  - {fileID: 21300000, guid: d2dff53c79c587847b140f3530e313a3, type: 3}
+  - {fileID: 21300000, guid: 22e69061a44aec2498eba131e2ae8c52, type: 3}
+  - {fileID: 21300000, guid: ee5a886711c2f0b49b849408f11048c8, type: 3}
+  - {fileID: 21300000, guid: 120889bd0cf92664eae156d898c9dcc1, type: 3}
+  upgradePrices: fa000000f4010000e8030000

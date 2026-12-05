@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49c9b5f157c04f24a9a9370a48b32304, type: 3}
+  m_Name: Item_Goldentime
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  skillType: 7
+  displayName: Golden Time
+  description: "3\uCD08\uAC04 \uD0C0\uC774\uBA38 \uC815\uC9C0, \uC810\uC218 2\uBC30,
+    \uC0C8 \uD0C0\uC77C \uC0DD\uC131 \uC5C6\uC74C."
+  normalSprites:
+  - {fileID: 9078525845293048895, guid: 69297f9b76ca0dd40a6be26e4e424f1d, type: 3}
+  - {fileID: -8268148033977693587, guid: 0c07499a8d4322d44bfc486fa85fc8d5, type: 3}
+  - {fileID: -6324197330481701188, guid: 0d4744b263cc9cd448318b6c32464781, type: 3}
+  - {fileID: -4127502799286507025, guid: fecfff098f79294488f0d4bd3514a19b, type: 3}
+  upgradePrices: fa000000f4010000e8030000

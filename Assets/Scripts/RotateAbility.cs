@@ -12,14 +12,17 @@ using UnityEngine.UI;
 /// - 회전 방향이 결정되면 중앙 2x2 타일은 그대로 고정한 채, 외곽 12개 타일만 중심을 기준으로 90도 회전(대칭 이동)시킵니다.
 /// - 다른 어빌리티와 마찬가지로 버튼 토글 시 하이라이트 부여, 일반 타일 이동 및 타 어빌리티 실행 금지, 재클릭 시 취소를 지원합니다.
 /// </summary>
-public class RotateAbility : MonoBehaviour
+public class RotateAbility : MonoBehaviour, IAbility
 {
-    [Header("회전 횟수 관리")]
-    [Tooltip("로테이트 어빌리티의 최대 사용 가능 횟수")]
-    [SerializeField] private int maxRotateCount = 3;
+    public SkillType SkillType => SkillType.Rotate;
+    public void ResetAbilityCount() => ResetRotateCount();
+    public void CancelAbilityMode() => CancelRotateMode();
+    [Header("상점(ItemSlotUI) 연동")]
+    [Tooltip("스킬 업그레이드/장착 상태를 관리하는 ItemScreenUI (비어있으면 씬에서 자동 탐색)")]
+    [SerializeField] private ItemScreenUI itemScreen;
 
-    [Tooltip("현재 남은 로테이트 사용 횟수 (기본값: 3)")]
-    [SerializeField] private int rotateCount = 3;
+    private int maxRotateCount;
+    private int rotateCount;
 
     [Header("하이라이트 효과 설정")]
     [Tooltip("로테이트 발동 시 타일이 확대되는 하이라이트 배율")]
@@ -99,6 +102,15 @@ public class RotateAbility : MonoBehaviour
         {
             rotateButton = GetComponent<Button>();
         }
+
+        // 상점 UI(ItemScreenUI) 자동 탐색 (비활성 오브젝트 포함)
+        if (itemScreen == null)
+        {
+            itemScreen = FindFirstObjectByType<ItemScreenUI>(FindObjectsInactive.Include);
+        }
+
+        maxRotateCount = GetLinkedUseCount();
+        rotateCount = maxRotateCount;
 
         InitButtonHighlight();
     }
@@ -626,11 +638,27 @@ public class RotateAbility : MonoBehaviour
     }
 
     /// <summary>
-    /// 로테이트 사용 횟수를 최대치(3회)로 초기화합니다. (새 게임 시작 시 호출)
+    /// ItemScreenUI(ItemSlotUI) 및 SaveData에서 연동된 로테이트 사용 횟수를 가져옵니다.
+    /// (장착 상태이면 업그레이드 레벨, 미장착이면 0)
+    /// </summary>
+    private int GetLinkedUseCount()
+    {
+        if (itemScreen != null)
+        {
+            return itemScreen.GetUseCount(SkillType.Rotate);
+        }
+
+        SaveData save = SaveData.Current;
+        return save.IsEquipped(SkillType.Rotate) ? save.GetSkillLevel(SkillType.Rotate) : 0;
+    }
+
+    /// <summary>
+    /// 로테이트 사용 횟수를 상점(ItemSlotUI) 연동 값으로 초기화합니다. (새 게임 시작 시 호출)
     /// </summary>
     public void ResetRotateCount()
     {
         CancelRotateMode();
+        maxRotateCount = GetLinkedUseCount();
         rotateCount = maxRotateCount;
         UpdateButtonVisual();
     }

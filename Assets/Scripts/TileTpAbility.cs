@@ -12,14 +12,17 @@ using UnityEngine.UI;
 /// - 다른 숫자가 있는 타일을 누르면 이동시킬 대상 타일이 새로 누른 타일로 변경됩니다.
 /// - 최대 사용 횟수는 3회로 제한되며 인스펙터에서 관리할 수 있습니다.
 /// </summary>
-public class TileTpAbility : MonoBehaviour
+public class TileTpAbility : MonoBehaviour, IAbility
 {
-    [Header("텔레포트 횟수 관리")]
-    [Tooltip("텔레포트 어빌리티의 최대 사용 가능 횟수")]
-    [SerializeField] private int maxTpCount = 3;
+    public SkillType SkillType => SkillType.Tp;
+    public void ResetAbilityCount() => ResetTpCount();
+    public void CancelAbilityMode() => CancelTpMode();
+    [Header("상점(ItemSlotUI) 연동")]
+    [Tooltip("스킬 업그레이드/장착 상태를 관리하는 ItemScreenUI (비어있으면 씬에서 자동 탐색)")]
+    [SerializeField] private ItemScreenUI itemScreen;
 
-    [Tooltip("현재 남은 텔레포트 사용 횟수 (기본값: 3)")]
-    [SerializeField] private int tpCount = 3;
+    private int maxTpCount;
+    private int tpCount;
 
     [Header("하이라이트 효과 설정")]
     [Tooltip("텔레포트 발동 시 타일이 확대되는 하이라이트 배율")]
@@ -85,6 +88,15 @@ public class TileTpAbility : MonoBehaviour
         {
             tpButton = GetComponent<Button>();
         }
+
+        // 상점 UI(ItemScreenUI) 자동 탐색 (비활성 오브젝트 포함)
+        if (itemScreen == null)
+        {
+            itemScreen = FindFirstObjectByType<ItemScreenUI>(FindObjectsInactive.Include);
+        }
+
+        maxTpCount = GetLinkedUseCount();
+        tpCount = maxTpCount;
 
         InitButtonHighlight();
     }
@@ -563,11 +575,27 @@ public class TileTpAbility : MonoBehaviour
     }
 
     /// <summary>
-    /// 텔레포트 사용 횟수를 최대치(3회)로 초기화합니다. (새 게임 시작 시 호출)
+    /// ItemScreenUI(ItemSlotUI) 및 SaveData에서 연동된 텔레포트 사용 횟수를 가져옵니다.
+    /// (장착 상태이면 업그레이드 레벨, 미장착이면 0)
+    /// </summary>
+    private int GetLinkedUseCount()
+    {
+        if (itemScreen != null)
+        {
+            return itemScreen.GetUseCount(SkillType.Tp);
+        }
+
+        SaveData save = SaveData.Current;
+        return save.IsEquipped(SkillType.Tp) ? save.GetSkillLevel(SkillType.Tp) : 0;
+    }
+
+    /// <summary>
+    /// 텔레포트 사용 횟수를 상점(ItemSlotUI) 연동 값으로 초기화합니다. (새 게임 시작 시 호출)
     /// </summary>
     public void ResetTpCount()
     {
         CancelTpMode();
+        maxTpCount = GetLinkedUseCount();
         tpCount = maxTpCount;
         UpdateTpCountUI();
     }

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49c9b5f157c04f24a9a9370a48b32304, type: 3}
+  m_Name: Item_Bomb
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  skillType: 3
+  displayName: Bomb
+  description: "\uC911\uC559 \uD0C0\uC77C\uC744 \uACE8\uB77C \uC8FC\uBCC0 3x3\uC744
+    \uD130\uB728\uB824\uC694."
+  normalSprites:
+  - {fileID: 21300000, guid: 4fd1738727315fc4fa5106052259456d, type: 3}
+  - {fileID: 21300000, guid: 14f094823cda25247b709b588d7b11e2, type: 3}
+  - {fileID: 21300000, guid: db3d1db43775d6f499cd20721210445a, type: 3}
+  - {fileID: 21300000, guid: 3008ea3ad24540d42b2b35d1f865c6a1, type: 3}
+  upgradePrices: fa000000f4010000e8030000

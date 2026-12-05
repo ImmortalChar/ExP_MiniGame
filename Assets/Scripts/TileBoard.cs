@@ -58,6 +58,26 @@ public class TileBoard : MonoBehaviour
     /// </summary>
     private bool waiting;
 
+    /// <summary>
+    /// 이동 후 신규 타일(A) 생성을 막는 소스 목록 (Goldentime 등)
+    /// </summary>
+    private readonly HashSet<object> suppressSpawnSources = new HashSet<object>();
+
+    /// <summary>
+    /// 현재 신규 타일 생성이 중단된 상태인지 여부
+    /// </summary>
+    public bool SuppressTileSpawn => suppressSpawnSources.Count > 0;
+
+    /// <summary>
+    /// 특정 소스(어빌리티)의 신규 타일 생성 차단 상태를 설정합니다.
+    /// </summary>
+    public void SetSuppressTileSpawn(object source, bool suppress)
+    {
+        if (source == null) return;
+        if (suppress) suppressSpawnSources.Add(source);
+        else suppressSpawnSources.Remove(source);
+    }
+
     public static TileBoard Instance { get; private set; }
 
     /// <summary>
@@ -142,6 +162,7 @@ public class TileBoard : MonoBehaviour
 
         // 3. 타일 관리 리스트를 비웁니다.
         tiles.Clear();
+        suppressSpawnSources.Clear();
     }
 
     /// <summary>
@@ -507,8 +528,8 @@ public class TileBoard : MonoBehaviour
             if (tile != null) tile.locked = false;
         }
 
-        // 보드에 빈 칸이 남아있다면 새 타일 하나를 생성합니다.
-        if (tiles.Count != grid.Size)
+        // 보드에 빈 칸이 남아있다면 새 타일 하나를 생성합니다. (Goldentime 등 생성 차단 중에는 생략)
+        if (!SuppressTileSpawn && tiles.Count != grid.Size)
         {
             CreateTile();
         }

@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49c9b5f157c04f24a9a9370a48b32304, type: 3}
+  m_Name: Item_Tp
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  skillType: 2
+  displayName: Teleport
+  description: "\uD0C0\uC77C \uD558\uB098\uB97C \uBE48 \uCE78\uC73C\uB85C \uC62E\uACA8\uC694."
+  normalSprites:
+  - {fileID: 21300000, guid: bc2f2a9064f7a024a8a36c71cfe4c970, type: 3}
+  - {fileID: 21300000, guid: 6e51aa3a204e42b4380da3605ccc8520, type: 3}
+  - {fileID: 21300000, guid: e4e26bb7a19f65e4ea08ddcb6ac18f22, type: 3}
+  - {fileID: 21300000, guid: aecf79c5128db6d48a0063b77e9ffeca, type: 3}
+  upgradePrices: fa000000f4010000e8030000

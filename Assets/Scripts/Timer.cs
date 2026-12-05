@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -35,9 +36,24 @@ public class Timer : MonoBehaviour
     public float CurrentTime { get; private set; }
 
     /// <summary>
+    /// 게임 시작 후 경과한 실제 플레이 시간 (초)
+    /// </summary>
+    public float ElapsedTime { get; private set; }
+
+    /// <summary>
     /// 타이머 동작 여부 플래그
     /// </summary>
     public bool IsRunning { get; private set; }
+
+    /// <summary>
+    /// 타이머 일시 정지(감소 중단)를 요청한 소스 목록 (Goldentime 등)
+    /// </summary>
+    private readonly HashSet<object> freezeSources = new HashSet<object>();
+
+    /// <summary>
+    /// 현재 타이머 감소가 정지된 상태인지 여부
+    /// </summary>
+    public bool IsFrozen => freezeSources.Count > 0;
 
     private void Awake()
     {
@@ -51,15 +67,23 @@ public class Timer : MonoBehaviour
 
     private void Start()
     {
-        // 첫 시작 시 타이머 초기화 및 실행
-        GameStart();
+        // Play 버튼으로 GameManager.NewGame() -> GameStart()가 호출되기 전까지는 대기 상태로 초기화만 수행
+        if (!IsRunning)
+        {
+            CurrentTime = initialTime;
+            ElapsedTime = 0f;
+            UpdateTimerUI();
+        }
     }
 
     private void Update()
     {
         if (!IsRunning) return;
 
-        // 매 프레임 시간 감소
+        // 매 프레임 경과 시간 누적 및 남은 시간 감소 (정지 버프 중에는 남은 시간 감소 중단)
+        ElapsedTime += Time.deltaTime;
+        if (IsFrozen) return;
+
         CurrentTime -= Time.deltaTime;
 
         // 0초 이하가 되면 게임 오버 처리
@@ -99,7 +123,9 @@ public class Timer : MonoBehaviour
     /// </summary>
     public void GameStart()
     {
+        freezeSources.Clear();
         CurrentTime = initialTime;
+        ElapsedTime = 0f;
         IsRunning = true;
         UpdateTimerUI();
     }
@@ -109,7 +135,19 @@ public class Timer : MonoBehaviour
     /// </summary>
     public void StopTimer()
     {
+        freezeSources.Clear();
         IsRunning = false;
+    }
+
+    /// <summary>
+    /// 특정 소스(어빌리티)의 타이머 정지 상태를 설정합니다.
+    /// 정지 중에도 AddTime() 보너스 시간 추가는 정상 동작합니다.
+    /// </summary>
+    public void SetFrozen(object source, bool frozen)
+    {
+        if (source == null) return;
+        if (frozen) freezeSources.Add(source);
+        else freezeSources.Remove(source);
     }
 
     /// <summary>

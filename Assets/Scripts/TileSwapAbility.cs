@@ -11,14 +11,17 @@ using UnityEngine.UI;
 /// - 처음 지정한 타일을 다시 누르면 선택이 취소됩니다.
 /// - 최대 사용 횟수는 3회로 제한되며 인스펙터에서 관리할 수 있습니다.
 /// </summary>
-public class TileSwapAbility : MonoBehaviour
+public class TileSwapAbility : MonoBehaviour, IAbility
 {
-    [Header("스왑 횟수 관리")]
-    [Tooltip("스왑 어빌리티의 최대 사용 가능 횟수")]
-    [SerializeField] private int maxSwapCount = 3;
+    public SkillType SkillType => SkillType.Swap;
+    public void ResetAbilityCount() => ResetSwapCount();
+    public void CancelAbilityMode() => CancelSwapMode();
+    [Header("상점(ItemSlotUI) 연동")]
+    [Tooltip("스킬 업그레이드/장착 상태를 관리하는 ItemScreenUI (비어있으면 씬에서 자동 탐색)")]
+    [SerializeField] private ItemScreenUI itemScreen;
 
-    [Tooltip("현재 남은 스왑 사용 횟수 (기본값: 3)")]
-    [SerializeField] private int swapCount = 3;
+    private int maxSwapCount;
+    private int swapCount;
 
     [Header("하이라이트 효과 설정")]
     [Tooltip("스왑 발동 시 타일이 확대되는 하이라이트 배율")]
@@ -84,6 +87,15 @@ public class TileSwapAbility : MonoBehaviour
         {
             swapButton = GetComponent<Button>();
         }
+
+        // 상점 UI(ItemScreenUI) 자동 탐색 (비활성 오브젝트 포함)
+        if (itemScreen == null)
+        {
+            itemScreen = FindFirstObjectByType<ItemScreenUI>(FindObjectsInactive.Include);
+        }
+
+        maxSwapCount = GetLinkedUseCount();
+        swapCount = maxSwapCount;
 
         InitButtonHighlight();
     }
@@ -554,11 +566,27 @@ public class TileSwapAbility : MonoBehaviour
     }
 
     /// <summary>
-    /// 스왑 사용 횟수를 최대치(3회)로 초기화합니다. (새 게임 시작 시 호출)
+    /// ItemScreenUI(ItemSlotUI) 및 SaveData에서 연동된 스왑 사용 횟수를 가져옵니다.
+    /// (장착 상태이면 업그레이드 레벨, 미장착이면 0)
+    /// </summary>
+    private int GetLinkedUseCount()
+    {
+        if (itemScreen != null)
+        {
+            return itemScreen.GetUseCount(SkillType.Swap);
+        }
+
+        SaveData save = SaveData.Current;
+        return save.IsEquipped(SkillType.Swap) ? save.GetSkillLevel(SkillType.Swap) : 0;
+    }
+
+    /// <summary>
+    /// 스왑 사용 횟수를 상점(ItemSlotUI) 연동 값으로 초기화합니다. (새 게임 시작 시 호출)
     /// </summary>
     public void ResetSwapCount()
     {
         CancelSwapMode();
+        maxSwapCount = GetLinkedUseCount();
         swapCount = maxSwapCount;
         UpdateSwapCountUI();
     }

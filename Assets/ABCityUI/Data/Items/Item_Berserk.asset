@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49c9b5f157c04f24a9a9370a48b32304, type: 3}
+  m_Name: Item_Berserk
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  skillType: 6
+  displayName: Berserk
+  description: "5\uCD08\uAC04 \uC5BB\uB294 \uC810\uC218\uAC00 2\uBC30\uAC00 \uB3FC\uC694."
+  normalSprites:
+  - {fileID: -2350046006060084519, guid: 7676730ea9813a04198e1f5a4a519103, type: 3}
+  - {fileID: 2322555724106463598, guid: 9ac1e7354f93f8148aab689b0af17621, type: 3}
+  - {fileID: -7170682393573458998, guid: 8d3bdb6d0f5c59f4a8f0fee13bf57c5e, type: 3}
+  - {fileID: -5153250295649531681, guid: d4fb706b7c9ffec42b7138b4bd5bd9d3, type: 3}
+  upgradePrices: fa000000f4010000e8030000

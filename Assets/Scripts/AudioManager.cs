@@ -14,7 +14,11 @@ public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
 
-    [Header("오디오 소스 (비어있으면 자동 생성)")]
+    [Header("ABCityUI SoundTab 연동")]
+    [Tooltip("SoundTab에서 설정한 BGM/클릭 사운드를 관리하는 UIAudio (비어있으면 씬에서 자동 탐색)")]
+    [SerializeField] private UIAudio uiAudio;
+
+    [Header("오디오 소스 (폴백용, 비어있으면 자동 생성)")]
     [Tooltip("배경음악(BGM) 재생용 AudioSource 컴포넌트")]
     [SerializeField] private AudioSource bgmSource;
 
@@ -40,9 +44,6 @@ public class AudioManager : MonoBehaviour
     [Header("옵션")]
     [Tooltip("씬에 존재하는 모든 Button 컴포넌트에 클릭 효과음 리스너를 자동으로 등록할지 여부")]
     [SerializeField] private bool autoBindButtonClicks = true;
-
-    // 직전에 재생된 BGM 인덱스 (같은 곡이 연속으로 나오는 것 방지)
-    private int lastBgmIndex = -1;
 
     // 이미 리스너가 등록된 버튼 목록 (중복 등록 방지)
     private readonly HashSet<Button> registeredButtons = new HashSet<Button>();
@@ -111,11 +112,38 @@ public class AudioManager : MonoBehaviour
     }
 
     /// <summary>
-    /// BGM 목록 중 하나를 무작위로 선택하여 루프 재생합니다.
-    /// 곡이 2곡 이상이면 직전에 재생된 곡과 겹치지 않도록 선택합니다.
+    /// 씬의 UIAudio 인스턴스를 반환합니다.
     /// </summary>
-    public void PlayRandomBGM()
+    private UIAudio GetUIAudio()
     {
+        if (uiAudio == null)
+        {
+            uiAudio = UIAudio.Instance != null
+                ? UIAudio.Instance
+                : FindFirstObjectByType<UIAudio>(FindObjectsInactive.Include);
+        }
+        return uiAudio;
+    }
+
+    /// <summary>
+    /// ABCityUI SoundTab에서 적용된 BGM과 볼륨을 루프 재생합니다.
+    /// </summary>
+    public void PlaySelectedBGM()
+    {
+        UIAudio targetAudio = GetUIAudio();
+        if (targetAudio != null)
+        {
+            // 중복 재생 방지를 위해 자체 BGM 소스가 재생 중이면 정지
+            if (bgmSource != null && bgmSource.isPlaying)
+            {
+                bgmSource.Stop();
+            }
+
+            targetAudio.PlaySelectedBgm();
+            return;
+        }
+
+        // UIAudio가 없는 씬에서의 폴백: SaveData.Current.bgmIndex 기준으로 재생
         if (bgmClips == null || bgmClips.Length == 0)
         {
             Debug.LogWarning("[AudioManager] 재생할 BGM 클립이 없습니다.");
@@ -124,23 +152,27 @@ public class AudioManager : MonoBehaviour
 
         EnsureAudioSources();
 
-        int selectedIndex = 0;
-        if (bgmClips.Length > 1)
-        {
-            // 직전 곡과 다른 곡이 나올 때까지 난수 생성
-            do
-            {
-                selectedIndex = Random.Range(0, bgmClips.Length);
-            } while (selectedIndex == lastBgmIndex);
-        }
-
-        lastBgmIndex = selectedIndex;
+        int selectedIndex = Mathf.Clamp(SaveData.Current.bgmIndex, 0, bgmClips.Length - 1);
         AudioClip clipToPlay = bgmClips[selectedIndex];
+        float volume = SaveData.GetVolume(SaveData.Current.bgmVolumes, selectedIndex);
+
+        bgmSource.volume = volume;
+        if (bgmSource.clip == clipToPlay && bgmSource.isPlaying)
+        {
+            return;
+        }
 
         bgmSource.clip = clipToPlay;
         bgmSource.loop = true;
-        bgmSource.volume = bgmVolume;
         bgmSource.Play();
+    }
+
+    /// <summary>
+    /// 기존 호출부 호환용 래퍼: SoundTab에서 적용된 BGM을 재생합니다.
+    /// </summary>
+    public void PlayRandomBGM()
+    {
+        PlaySelectedBGM();
     }
 
     /// <summary>
@@ -148,6 +180,12 @@ public class AudioManager : MonoBehaviour
     /// </summary>
     public void StopBGM()
     {
+        UIAudio targetAudio = GetUIAudio();
+        if (targetAudio != null)
+        {
+            targetAudio.StopBgm();
+        }
+
         if (bgmSource != null && bgmSource.isPlaying)
         {
             bgmSource.Stop();
@@ -155,11 +193,18 @@ public class AudioManager : MonoBehaviour
     }
 
     /// <summary>
-    /// keyboardInput 목록의 효과음 중 하나를 무작위로 선택하여 1회 재생합니다 (반복 X).
-    /// PlayOneShot을 사용하므로 소리가 겹쳐도 자연스럽게 재생됩니다.
+    /// ABCityUI SoundTab에서 적용된 클릭(스위치) 효과음과 볼륨으로 1회 재생합니다.
     /// </summary>
-    public void PlayRandomKeyboardSFX()
+    public void PlaySelectedClickSFX()
     {
+        UIAudio targetAudio = GetUIAudio();
+        if (targetAudio != null)
+        {
+            targetAudio.PlayClick();
+            return;
+        }
+
+        // UIAudio가 없는 씬에서의 폴백: SaveData.Current.switchIndex 기준으로 재생
         if (keyboardClips == null || keyboardClips.Length == 0)
         {
             Debug.LogWarning("[AudioManager] 재생할 키보드 효과음 클립이 없습니다.");
@@ -168,14 +213,23 @@ public class AudioManager : MonoBehaviour
 
         EnsureAudioSources();
 
-        int randomIndex = Random.Range(0, keyboardClips.Length);
-        AudioClip clipToPlay = keyboardClips[randomIndex];
+        int selectedIndex = Mathf.Clamp(SaveData.Current.switchIndex, 0, keyboardClips.Length - 1);
+        AudioClip clipToPlay = keyboardClips[selectedIndex];
+        float volume = SaveData.GetVolume(SaveData.Current.switchVolumes, selectedIndex);
 
-        sfxSource.PlayOneShot(clipToPlay, sfxVolume);
+        sfxSource.PlayOneShot(clipToPlay, volume);
     }
 
     /// <summary>
-    /// 씬 내의 모든 Button 컴포넌트(비활성화된 오브젝트 포함)를 찾아 OnClick 시 키보드 효과음이 나도록 등록합니다.
+    /// 기존 호출부 호환용 래퍼: SoundTab에서 적용된 클릭(스위치) 효과음을 재생합니다.
+    /// </summary>
+    public void PlayRandomKeyboardSFX()
+    {
+        PlaySelectedClickSFX();
+    }
+
+    /// <summary>
+    /// 씬 내의 모든 Button 컴포넌트(비활성화된 오브젝트 포함)를 찾아 OnClick 시 클릭 효과음이 나도록 등록합니다.
     /// </summary>
     public void RegisterAllButtons()
     {
@@ -187,15 +241,20 @@ public class AudioManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 개별 Button 컴포넌트에 키보드 효과음 OnClick 리스너를 등록합니다.
-    /// 이미 등록된 버튼은 중복 등록되지 않습니다.
+    /// 개별 Button 컴포넌트에 클릭 효과음 OnClick 리스너를 등록합니다.
+    /// 이미 등록된 버튼이나 UIClickSound가 붙어 있는 버튼은 중복 재생 방지를 위해 건너뜁니다.
     /// </summary>
     /// <param name="button">등록할 Button 컴포넌트</param>
     public void RegisterButton(Button button)
     {
-        if (button != null && registeredButtons.Add(button))
+        if (button == null || button.GetComponent<UIClickSound>() != null)
         {
-            button.onClick.AddListener(PlayRandomKeyboardSFX);
+            return;
+        }
+
+        if (registeredButtons.Add(button))
+        {
+            button.onClick.AddListener(PlaySelectedClickSFX);
         }
     }
 
