@@ -18,11 +18,7 @@ public class SoundTabUI : MonoBehaviour
         RefreshAll();
     }
 
-    // 탭을 나가면(탭 전환, BACK) 미리 듣기 끝 → 적용된 BGM으로
-    private void OnDisable()
-    {
-        if (UIAudio.Instance != null) UIAudio.Instance.EndPreview();
-    }
+    // 미리 듣기/선택 BGM은 ItemScreen을 벗어날 때(ItemScreenUI.OnDisable) 메뉴 BGM으로 복귀
 
     private void Build()
     {

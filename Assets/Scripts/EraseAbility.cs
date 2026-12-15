@@ -432,9 +432,9 @@ public class EraseAbility : MonoBehaviour
         }
 
         // 4. 획득한 총 점수 적용
-        if (GameManager.Instance != null && totalScore > 0)
+        if (ScoreManager.Instance != null && totalScore > 0)
         {
-            GameManager.Instance.IncreaseScore(totalScore);
+            ScoreManager.Instance.IncreaseScore(totalScore);
         }
 
         // 5. 사용 횟수 1 차감 및 UI 업데이트

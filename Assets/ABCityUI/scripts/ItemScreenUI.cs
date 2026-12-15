@@ -66,6 +66,8 @@ public class ItemScreenUI : MonoBehaviour
     {
         if (warningButton != null) warningButton.gameObject.SetActive(false);
 
+        if (UIAudio.Instance != null) UIAudio.Instance.PlayMenuBgm();
+
         RefreshAll();
 
         ScrollRect scrollRect = slotParent != null ? slotParent.GetComponentInParent<ScrollRect>() : null;
@@ -78,6 +80,11 @@ public class ItemScreenUI : MonoBehaviour
     private void OnDisable()
     {
         if (warningButton != null) warningButton.gameObject.SetActive(false);
+
+        if (gameObject.scene.isLoaded && UIAudio.Instance != null)
+        {
+            UIAudio.Instance.EndPreview();
+        }
     }
 
     public void Show() => gameObject.SetActive(true);

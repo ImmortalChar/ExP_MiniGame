@@ -127,9 +127,9 @@ public class GoldentimeAbility : MonoBehaviour, IAbility
             Timer.Instance.SetFrozen(this, active);
         }
 
-        if (GameManager.Instance != null)
+        if (ScoreManager.Instance != null)
         {
-            GameManager.Instance.SetDoubleScore(this, active);
+            ScoreManager.Instance.SetDoubleScore(this, active);
         }
 
         if (board == null)

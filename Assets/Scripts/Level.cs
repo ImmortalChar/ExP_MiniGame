@@ -43,13 +43,13 @@ public class Level : MonoBehaviour
     [Tooltip("상단 배경 이미지를 표시할 UI Image (Canvas > TopBackground)")]
     [SerializeField] private Image topBackgroundImage;
 
-    [Tooltip("레벨 0~2에서 사용할 새벽(Dawn) 배경 스프라이트")]
+    [Tooltip("레벨 0~4에서 사용할 새벽(Dawn) 배경 스프라이트")]
     [SerializeField] private Sprite dawnSprite;
 
-    [Tooltip("레벨 3~5에서 사용할 낮(Day) 배경 스프라이트")]
+    [Tooltip("레벨 5~9에서 사용할 낮(Day) 배경 스프라이트")]
     [SerializeField] private Sprite daySprite;
 
-    [Tooltip("레벨 6 이상에서 사용할 노을(Sunset) 배경 스프라이트")]
+    [Tooltip("레벨 10 이상에서 사용할 노을(Sunset) 배경 스프라이트")]
     [SerializeField] private Sprite sunsetSprite;
 
     /// <summary>
@@ -92,27 +92,35 @@ public class Level : MonoBehaviour
         Instance = this;
     }
 
+    private void OnEnable()
+    {
+        ScoreManager.OnScoreChanged += HandleScoreChanged;
+    }
+
+    private void OnDisable()
+    {
+        ScoreManager.OnScoreChanged -= HandleScoreChanged;
+    }
+
     private void Start()
     {
         // 시작 시 초기 점수(0)에 맞춰 레벨 및 UI를 갱신합니다.
-        UpdateLevelFromGameManager(forceUpdate: true);
+        int initialScore = ScoreManager.Instance != null ? ScoreManager.Instance.Score : 0;
+        UpdateLevelForScore(initialScore, forceUpdate: true);
     }
 
-    private void Update()
+    private void HandleScoreChanged(int newScore)
     {
-        UpdateLevelFromGameManager(forceUpdate: false);
+        UpdateLevelForScore(newScore, forceUpdate: false);
     }
 
     /// <summary>
-    /// GameManager에서 점수를 확인하고 변동이 있다면 레벨과 UI를 갱신합니다.
+    /// 전달받은 점수를 기준으로 레벨과 UI를 갱신합니다.
     /// </summary>
+    /// <param name="currentScore">현재 점수</param>
     /// <param name="forceUpdate">점수 변동 여부와 관계없이 강제 갱신할지 여부</param>
-    private void UpdateLevelFromGameManager(bool forceUpdate)
+    private void UpdateLevelForScore(int currentScore, bool forceUpdate)
     {
-        if (GameManager.Instance == null)
-            return;
-
-        int currentScore = GameManager.Instance.score;
 
         // 점수가 감소한 경우 (예: 새 게임 시작 NewGame) 또는 강제 초기화
         if (currentScore < lastScore || forceUpdate)
@@ -268,11 +276,11 @@ public class Level : MonoBehaviour
         if (topBackgroundImage == null) return;
 
         Sprite targetSprite;
-        if (level >= 6)
+        if (level >= 10)
         {
             targetSprite = sunsetSprite;
         }
-        else if (level >= 3)
+        else if (level >= 5)
         {
             targetSprite = daySprite;
         }

@@ -75,6 +75,18 @@ public class BoardHistoryManager : MonoBehaviour
     /// </summary>
     public BoardSnapshot PreviousSnapshot => previousSnapshot;
 
+    private void OnEnable()
+    {
+        GameManager.OnNewGame += ClearHistory;
+        GameManager.OnGameplayCleared += ClearHistory;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.OnNewGame -= ClearHistory;
+        GameManager.OnGameplayCleared -= ClearHistory;
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -167,9 +179,9 @@ public class BoardHistoryManager : MonoBehaviour
         }
 
         // 3. 점수도 당시 점수로 복원합니다.
-        if (GameManager.Instance != null)
+        if (ScoreManager.Instance != null)
         {
-            GameManager.Instance.SetScore(previousSnapshot.score);
+            ScoreManager.Instance.SetScore(previousSnapshot.score);
         }
 
         // 4. 1회 복원 후 스냅샷을 비웁니다. (원하는 정책에 따라 유지하도록 변경 가능)
@@ -207,7 +219,7 @@ public class BoardHistoryManager : MonoBehaviour
             }
         }
 
-        int currentScore = GameManager.Instance != null ? GameManager.Instance.score : 0;
+        int currentScore = ScoreManager.Instance != null ? ScoreManager.Instance.Score : 0;
         return new BoardSnapshot(tileList, currentScore);
     }
 }

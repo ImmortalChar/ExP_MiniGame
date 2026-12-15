@@ -39,6 +39,14 @@ public class TitleScreenUI : MonoBehaviour
         quitButton.onClick.AddListener(OnClickQuit);
     }
 
+    private void OnEnable()
+    {
+        if (UIAudio.Instance != null)
+        {
+            UIAudio.Instance.PlayMenuBgm();
+        }
+    }
+
     private void OnDestroy()
     {
         startButton.onClick.RemoveListener(OnClickStart);

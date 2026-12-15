@@ -26,7 +26,7 @@ public class ItemData : ScriptableObject
 
     [Header("업그레이드 (영구, 레벨 = 한 판 사용 횟수)")]
     // 배열 길이 = 최대 레벨, [0]은 1레벨로 올리는 가격
-    public int[] upgradePrices = { 250, 500, 1000 };
+    public int[] upgradePrices = { 250, 500, 750 };
 
     public int MaxLevel => upgradePrices.Length;
 }

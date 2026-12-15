@@ -70,6 +70,20 @@ public class AudioManager : MonoBehaviour
 #endif
     }
 
+    private void OnEnable()
+    {
+        GameManager.OnNewGame += PlayRandomBGM;
+        GameManager.OnGameOver += StopBGM;
+        GameManager.OnReturnedToMainMenu += StopBGM;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.OnNewGame -= PlayRandomBGM;
+        GameManager.OnGameOver -= StopBGM;
+        GameManager.OnReturnedToMainMenu -= StopBGM;
+    }
+
     private void Start()
     {
         // 씬 내의 모든 버튼에 클릭 사운드 자동 바인딩

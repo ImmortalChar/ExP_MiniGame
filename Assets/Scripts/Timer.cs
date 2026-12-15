@@ -65,6 +65,27 @@ public class Timer : MonoBehaviour
         Instance = this;
     }
 
+    private void OnEnable()
+    {
+        GameManager.OnNewGame += GameStart;
+        GameManager.OnPaused += HandlePaused;
+        GameManager.OnResumed += HandleResumed;
+        GameManager.OnGameOver += StopTimer;
+        GameManager.OnGameplayCleared += ResetTimer;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.OnNewGame -= GameStart;
+        GameManager.OnPaused -= HandlePaused;
+        GameManager.OnResumed -= HandleResumed;
+        GameManager.OnGameOver -= StopTimer;
+        GameManager.OnGameplayCleared -= ResetTimer;
+    }
+
+    private void HandlePaused() => SetFrozen(this, true);
+    private void HandleResumed() => SetFrozen(this, false);
+
     private void Start()
     {
         // Play 버튼으로 GameManager.NewGame() -> GameStart()가 호출되기 전까지는 대기 상태로 초기화만 수행
@@ -137,6 +158,17 @@ public class Timer : MonoBehaviour
     {
         freezeSources.Clear();
         IsRunning = false;
+    }
+
+    /// <summary>
+    /// 타이머를 멈추고 초기 시간(60초) 및 UI 상태로 되돌립니다 (메인 메뉴 복귀 시).
+    /// </summary>
+    public void ResetTimer()
+    {
+        StopTimer();
+        CurrentTime = initialTime;
+        ElapsedTime = 0f;
+        UpdateTimerUI();
     }
 
     /// <summary>

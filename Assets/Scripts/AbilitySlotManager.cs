@@ -51,6 +51,16 @@ public class AbilitySlotManager : MonoBehaviour
         }
     }
 
+    private void OnEnable()
+    {
+        GameManager.OnNewGame += ResetEquippedAbilities;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.OnNewGame -= ResetEquippedAbilities;
+    }
+
     private void Start()
     {
         // 각 어빌리티의 Awake() 초기화가 끝난 뒤 초기 장착 상태에 맞춰 배치 (미장착 시 전부 비움)

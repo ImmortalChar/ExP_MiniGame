@@ -477,7 +477,10 @@ public class TileBoard : MonoBehaviour
         b.SetState(newState);
 
         // 4. 합쳐져서 새로 만들어진 타일의 숫자만큼 점수를 올립니다.
-        GameManager.Instance.IncreaseScore(newState.number);
+        if (ScoreManager.Instance != null)
+        {
+            ScoreManager.Instance.IncreaseScore(newState.number);
+        }
 
         // 5. 특수 2 타일이 4로 합쳐졌다면 타이머에 보너스 시간(1초)을 추가합니다.
         if (hasBonus && Timer.Instance != null)

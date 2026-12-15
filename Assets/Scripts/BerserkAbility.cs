@@ -98,9 +98,9 @@ public class BerserkAbility : MonoBehaviour, IAbility
     private IEnumerator BerserkRoutine()
     {
         isBerserkActive = true;
-        if (GameManager.Instance != null)
+        if (ScoreManager.Instance != null)
         {
-            GameManager.Instance.SetDoubleScore(this, true);
+            ScoreManager.Instance.SetDoubleScore(this, true);
         }
 
         UpdateButtonVisual();
@@ -116,9 +116,9 @@ public class BerserkAbility : MonoBehaviour, IAbility
         isBerserkActive = false;
         activeCoroutine = null;
 
-        if (GameManager.Instance != null)
+        if (ScoreManager.Instance != null)
         {
-            GameManager.Instance.SetDoubleScore(this, false);
+            ScoreManager.Instance.SetDoubleScore(this, false);
         }
 
         UpdateButtonVisual();
@@ -136,9 +136,9 @@ public class BerserkAbility : MonoBehaviour, IAbility
         if (isBerserkActive)
         {
             isBerserkActive = false;
-            if (GameManager.Instance != null)
+            if (ScoreManager.Instance != null)
             {
-                GameManager.Instance.SetDoubleScore(this, false);
+                ScoreManager.Instance.SetDoubleScore(this, false);
             }
         }
 

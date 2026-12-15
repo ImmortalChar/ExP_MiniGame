@@ -14,6 +14,12 @@ public class UIAudio : MonoBehaviour
         public AudioClip clip;
     }
 
+    [Header("메뉴 BGM (TitleScreen / ItemScreen)")]
+    [SerializeField] private AudioClip menuBgmClip;
+    [Range(0f, 1f)]
+    [SerializeField] private float menuBgmVolume = 1f;
+
+    [Header("게임 내 BGM / 스위치 사운드 (Sound 탭 목록)")]
     [SerializeField] private SoundEntry[] bgms;      // 위에서부터 Sound 탭 순서
     [SerializeField] private SoundEntry[] switches;  // 적축, 청축, 흑축
 
@@ -47,7 +53,23 @@ public class UIAudio : MonoBehaviour
 
     // ───── BGM ─────
 
-    // 선택된 BGM 재생 (이미 재생 중이면 볼륨만 맞춤)
+    // 메뉴(TitleScreen, ItemScreen) 전용 BGM 반복 재생 (이미 재생 중이면 이어서)
+    public void PlayMenuBgm()
+    {
+        if (menuBgmClip == null)
+        {
+            PlaySelectedBgm();
+            return;
+        }
+
+        bgmSource.volume = menuBgmVolume;
+        if (bgmSource.clip == menuBgmClip && bgmSource.isPlaying) return;
+
+        bgmSource.clip = menuBgmClip;
+        bgmSource.Play();
+    }
+
+    // 게임 내 BGM: SoundTab에서 선택된 BGM 재생 (이미 재생 중이면 볼륨만 맞춤)
     public void PlaySelectedBgm()
     {
         int index = Clamp(SaveData.Current.bgmIndex, bgms);
@@ -65,14 +87,14 @@ public class UIAudio : MonoBehaviour
         PlayBgm(index, restart: false);
     }
 
-    // 미리 듣기 끝 → 원래 선택된 BGM으로
-    public void EndPreview() => PlaySelectedBgm();
+    // 미리 듣기 끝 (ItemScreen 이탈 시) → 메뉴 BGM(BusyMoment)으로 복귀
+    public void EndPreview() => PlayMenuBgm();
 
     public void ApplyBgm(int index)
     {
         SaveData.Current.bgmIndex = index;
         SaveData.Save();
-        PlaySelectedBgm();
+        PlaySelectedBgm();  // ItemScreen을 벗어나기 전까지 선택한 BGM 재생 유지
     }
 
     public void SetBgmVolume(int index, float volume)
